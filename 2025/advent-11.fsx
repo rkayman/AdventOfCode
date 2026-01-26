@@ -15,6 +15,22 @@ ggg: out
 hhh: ccc fff iii
 iii: out
 """
+    
+    let example2 = """
+svr: aaa bbb
+aaa: fft
+fft: ccc
+bbb: tty
+tty: ccc
+ccc: ddd eee
+ddd: hub
+hub: fff
+eee: dac
+dac: fff
+fff: ggg hhh
+ggg: out
+hhh: out
+"""
 
     let file = File.ReadAllText "2025/input-11.txt"
 
@@ -62,7 +78,7 @@ iii: out
             |> Array.map (fun parts -> (parts[0].TrimEnd(':'), parts[1..]) ||> Device.init)
             |> readOnlyDict
 
-    let countAllPathsOut (deviceMap: IReadOnlyDictionary<DeviceId, Connections>)=
+    let countAllPathsOut startingDevice (deviceMap: IReadOnlyDictionary<DeviceId, Connections>)=
         let paths = Dictionary<DeviceId, DeviceId list list>(deviceMap.Count)
         let stack = Stack<DeviceId * DeviceId list>(10_007)
         
@@ -90,13 +106,35 @@ iii: out
                     deviceMap[did] |> Seq.iter (fun conn -> stack.Push(conn, path'))
                     dfs ()
 
-        stack.Push(You, []) 
+        stack.Push(startingDevice, []) 
         dfs ()
 
     let solve1 (input: string) =
         input
         |> parse
-        |> countAllPathsOut
+        |> countAllPathsOut You
+
+    
+    // Part 2: Count number of paths from 'svr' to 'out' that pass through 'dac' and 'fft' in any order
+    
+    let countSpecificPathsOut (deviceMap: IReadOnlyDictionary<DeviceId, Connections>) =
+        let allPaths = countAllPathsOut (Named "svr") deviceMap
+        let requiredDevices = [ DeviceId.Named "dac"; DeviceId.Named "fft" ] |> Set.ofList
+        
+        allPaths
+        |> Seq.map (fun kvp ->
+            let deviceId = kvp.Key
+            let paths = kvp.Value
+            let filteredPaths =
+                paths
+                |> List.filter (Set.ofList >> Set.isSubset requiredDevices)
+            deviceId, filteredPaths)
+        |> readOnlyDict
+    
+    let solve2 (input: string) =
+        input
+        |> parse
+        |> countSpecificPathsOut 
 
 
 // Problem.example
@@ -108,3 +146,16 @@ Problem.file
     printfn $"Device {deviceId} has {paths.Length} paths to out:"
     paths |> List.iter (fun path -> printfn $"  %A{path}"))
 
+Problem.example2
+// Problem.file
+|> Problem.solve2
+
+let required = 
+    [ Problem.DeviceId.Named "dac"
+      Problem.DeviceId.Named "fft" ]
+    |> Set.ofList
+Problem.file
+|> Problem.parse
+|> Seq.filter (fun kvp ->
+    let conns = kvp.Value |> Set.ofList
+    conns |> Set.intersect required |> Set.count > 0)
