@@ -130,6 +130,38 @@ hhh: out
                 |> List.filter (Set.ofList >> Set.isSubset requiredDevices)
             deviceId, filteredPaths)
         |> readOnlyDict
+        
+    let findValidDevices (deviceMap: IReadOnlyDictionary<DeviceId, Connections>) =
+        let queue = Queue<DeviceId>(10_007)
+        
+        queue.Enqueue(Named "dac")
+        queue.Enqueue(Named "fft")
+        let deviceSet = deviceMap |> Seq.map (fun kvp -> kvp.Key, kvp.Value |> Set.ofList) |> Seq.toList
+        let backwardSearch (q: Queue<DeviceId>) scope =
+            while q.Count > 0 do
+                let findValue = q.Dequeue()
+                let inscope = deviceSet |> List.filter (snd >> Set.contains findValue)
+                
+                
+            
+        while queue.Count > 0 do
+            let current = queue.Dequeue()
+            let 
+            if not (scope |> Set.contains current) then
+                scope <- scope |> Set.add current
+                let parents =
+                    deviceMap
+                    |> Seq.filter (fun kvp -> kvp.Value |> List.contains current)
+                    |> Seq.map (fun kvp -> kvp.Key)
+                parents |> Seq.iter queue.Enqueue
+        
+        deviceMap
+        |> Seq.filter (fun kvp ->
+            let deviceId = kvp.Key
+            let connections = kvp.Value
+            connections |> List.contains (Named "dac") || connections |> List.contains (Named "fft"))
+        |> Seq.map (fun kvp -> kvp.Key)
+        |> Seq.toList
     
     let solve2 (input: string) =
         input
